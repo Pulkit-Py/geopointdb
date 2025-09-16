@@ -1,165 +1,69 @@
 # GeoPointDB
 
-[![Python Version](https://img.shields.io/badge/python-3.7%20%7C%203.8%20%7C%203.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-blue)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![PyPI](https://img.shields.io/pypi/v/geopointdb)](https://pypi.org/project/geopointdb/)
+[![License: MIT](https://img.shields.io/badge/Code-MIT-yellow.svg)](LICENSE)
+[![Data: CC BY 4.0](https://img.shields.io/badge/Data-CC%20BY%204.0-blue.svg)](https://creativecommons.org/licenses/by/4.0/)
 
-GeoPointDB is a lightweight Python package for fast offline geolocation lookups. It provides an easy way to find city coordinates (latitude and longitude) using a local SQLite database containing approximately 200000+ world cities.
+Look up city coordinates in Python **without an internet connection or API key**. GeoPointDB includes an SQLite database of 220,000+ cities and towns, and uses only the standard library.
 
-## Features
-
-- **Offline First**: No internet connection required after installation
-- **Fast Lookups**: Uses SQLite for efficient querying
-- **Simple API**: Easy-to-use Python interface
-- **Minimal Dependencies**: Uses only Python standard library
-- **Auto-setup**: Automatically initializes the database on first use
-
-## Installation
-
-You can install GeoPointDB using pip:
+## Install
 
 ```bash
 pip install geopointdb
 ```
 
-## Quick Start
-
-### Basic Usage
+## Usage
 
 ```python
-from geopointdb.getpoint import LatLonFinder
+from geopointdb import LatLonFinder
 
-# Initialize the finder (automatically sets up the database on first run)
-finder = LatLonFinder()
+with LatLonFinder() as finder:
+    print(finder.get_coordinates("Tokyo"))
+    # (35.6895, 139.69171)
 
-# Find cities by name (case-insensitive partial match)
-cities = finder.find_city('New York')
-for city in cities:
-    print(f"{city['city']}, {city['country']}: {city['lat']}, {city['lon']}")
-
-# Get coordinates for a specific city
-coordinates = finder.get_coordinates('London')
-if coordinates:
-    lat, lon = coordinates
-    print(f"London coordinates: {lat}, {lon}")
-
-# Don't forget to close the connection when done
-finder.close()
+    print(finder.find_city("Roorkee"))
+    # [{'city': 'Roorkee', 'country': 'India', 'lat': 29.86632, 'lon': 77.89118}]
 ```
 
-### Using Context Manager
+### Cities that share a name
 
-For better resource management, you can use the context manager pattern:
+`get_coordinates` returns the **first** match, which may not be the city you mean. For example, `"London"` returns London in Canada. Use `find_city` and filter by country:
 
 ```python
 with LatLonFinder() as finder:
-    coords = finder.get_coordinates('Tokyo')
-    print(f"Tokyo coordinates: {coords}")
+    london = next(
+        c for c in finder.find_city("London")
+        if c["city"] == "London" and c["country"] == "United Kingdom"
+    )
+    print(london["lat"], london["lon"])
 ```
 
-## API Reference
+## API
 
-### `LatLonFinder` Class
-
-#### `__init__(self, db_file=None, csv_file=None)`
-Initialize the finder with optional custom database or CSV file paths.
-
-- `db_file`: Path to SQLite database file (default: `worldcities.db` in package directory)
-- `csv_file`: Path to CSV file for initial database creation (if database doesn't exist)
-
-#### `find_city(self, city_name)`
-Find cities by name (case-insensitive partial match).
-
-- `city_name`: Full or partial city name to search for
-- Returns: List of dictionaries containing city information (city, country, lat, lon)
-
-#### `get_coordinates(self, city_name)`
-Get coordinates for a specific city (exact match).
-
-- `city_name`: Exact city name (case-insensitive)
-- Returns: Tuple of (latitude, longitude) or None if not found
-
-#### `close(self)`
-Close the database connection. Always call this when done with the finder.
-
-## Database
-
-The package includes a SQLite database (`worldcities.db`) with approximately 200000+ world cities. The database is automatically created from the included CSV file on first use if it doesn't exist.
-
-### Database Schema
-
-The `cities` table has the following columns:
-- `city`: City name
-- `country`: Country name
-- `lat`: Latitude (decimal degrees)
-- `lon`: Longitude (decimal degrees)
+| Method | Returns |
+|---|---|
+| `find_city(name)` | List of dictionaries with `city`, `country`, `lat` and `lon`. Matches part of a name and ignores case. |
+| `get_coordinates(name)` | `(lat, lon)` for the first exact name match, or `None`. Ignores case. |
+| `close()` | Closes the database. Not needed when you use `with`. |
 
 ## Development
 
-### Prerequisites
-
-- Python 3.7+
-- Git
-
-### Setup
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Pulkit-Py/geopointdb.git
-   cd geopointdb
-   ```
-
-2. Create and activate a virtual environment:
-   ```bash
-   # Windows
-   python -m venv venv
-   .\venv\Scripts\activate
-   
-   # Unix/macOS
-   python3 -m venv venv
-   source venv/bin/activate
-   ```
-
-3. Install development dependencies:
-   ```bash
-   pip install -r requirements-dev.txt
-   pip install -e .
-   ```
-
-### Running Tests
-
 ```bash
-pytest
+git clone https://github.com/Pulkit-Py/geopointdb.git
+cd geopointdb
+python -m venv venv
+source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements-dev.txt
+pip install -e .
 ```
 
-## License
+See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## License and data
 
-## Contributing
+- **Code:** [MIT](LICENSE)
+- **City data:** from [GeoNames](https://www.geonames.org/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was converted to SQLite and reduced to city, country, latitude and longitude. If you redistribute the data, keep this credit.
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+## Author
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## Support
-
-For support, please open an issue on the [GitHub repository](https://github.com/Pulkit-Py/geopointdb/issues).
-
-## Acknowledgements
-
-- World cities data from [geonames.org](https://www.geonames.org/)
-
-
-## Support
-
-If you found this project helpful, consider:
-- Giving it a ⭐ on GitHub
-- Following me on social media
-- Sharing it with others who might find it useful
-
----
-<p align="center">Made with ❤️ by <a href="https://github.com/Pulkit-Py">Pulkit-Py</a> From 🇮🇳 India</p>
+[Pulkit Saini](https://github.com/Pulkit-Py)
