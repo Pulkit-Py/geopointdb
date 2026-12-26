@@ -5,7 +5,7 @@ from pathlib import Path
 
 # Add the parent directory to the path so we can import the package
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from geopointdb.getpoint import lat_lon_finder
+from geopointdb.getpoint import LatLonFinder
 
 class TestOfflineFinder(unittest.TestCase):
     @classmethod
@@ -27,8 +27,11 @@ London,51.5074,-0.1278,United Kingdom,GB,London,primary,9540576,8908081
     
     def setUp(self):
         """Set up test fixtures before each test method."""
-        self.finder = lat_lon_finder(self.test_file)
+        self.finder = LatLonFinder(csv_file=self.test_file)
     
+    def tearDown(self):
+        self.finder.close()
+
     def test_find_city(self):
         """Test finding a city by name."""
         results = self.finder.find_city('New York')
@@ -49,6 +52,22 @@ London,51.5074,-0.1278,United Kingdom,GB,London,primary,9540576,8908081
         self.assertEqual(len(results), 0)
         coords = self.finder.get_coordinates('Nonexistent City')
         self.assertIsNone(coords)
+
+
+class TestIncludedDatabase(unittest.TestCase):
+    def test_known_city(self):
+        with LatLonFinder() as finder:
+            self.assertEqual(finder.get_coordinates('tokyo'), (35.6895, 139.69171))
+            self.assertEqual(finder.find_city('Roorkee')[0]['country'], 'India')
+
+    def test_missing_database(self):
+        with self.assertRaises(FileNotFoundError):
+            LatLonFinder(db_file='does-not-exist.db')
+
+    def test_both_sources(self):
+        with self.assertRaises(ValueError):
+            LatLonFinder(db_file='a.db', csv_file='b.csv')
+
 
 if __name__ == '__main__':
     unittest.main()

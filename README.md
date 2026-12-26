@@ -1,3 +1,5 @@
+![geopointdb: find any city offline, no API key needed](https://raw.githubusercontent.com/Pulkit-Py/geopointdb/master/docs/social-preview.png)
+
 # GeoPointDB
 
 [![PyPI](https://img.shields.io/pypi/v/geopointdb)](https://pypi.org/project/geopointdb/)
@@ -38,6 +40,13 @@ with LatLonFinder() as finder:
     print(london["lat"], london["lon"])
 ```
 
+### Use your own cities
+
+```python
+finder = LatLonFinder(csv_file="my_cities.csv")   # columns: city, country, lat, lon
+finder = LatLonFinder(db_file="my_cities.db")     # a table called cities with the same columns
+```
+
 ## API
 
 | Method | Returns |
@@ -55,6 +64,7 @@ python -m venv venv
 source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements-dev.txt
 pip install -e .
+pytest
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.

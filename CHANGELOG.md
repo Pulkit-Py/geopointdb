@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0]
+
+### Added
+- `db_file` and `csv_file` now work: search your own SQLite database or CSV file.
+
+### Fixed
+- The test suite runs again and covers the included database.
+- Works on Python 3.7 and 3.8, as documented.
+- Removed unused packages that were wrongly listed as requirements.
+
+## Earlier changes
+
 ### Added
 - Initial project setup with basic functionality
 - SQLite database integration for city lookups

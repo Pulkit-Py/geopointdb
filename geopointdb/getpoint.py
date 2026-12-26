@@ -1,28 +1,44 @@
 import csv
 import sqlite3
-import unicodedata
 from pathlib import Path
 from typing import List, Dict, Optional, Tuple, Any, Union
-import importlib.resources as pkg_resources
 
 class LatLonFinder:
     """
     A class to find latitude and longitude coordinates for cities using an offline SQLite database.
     
     Args:
-        db_file: Path to the SQLite database file. If not provided, uses the default database.
-        csv_file: Path to a CSV file to initialize the database if it doesn't exist.
+        db_file: Path to your own SQLite database. If not provided, uses the included one.
+        csv_file: Path to a CSV file to search instead. It needs the columns city, country,
+            lat, and lon or lng. It is loaded into memory, so no file is written.
     """
     
     def __init__(self, db_file: Optional[Union[str, Path]] = None, 
                  csv_file: Optional[Union[str, Path]] = None) -> None:
-        base_path = Path(__file__).parent
-        self.db_file = pkg_resources.files("geopointdb") / "worldcities.db"
-        if not self.db_file.exists():
-            print("⚡ Database not found. Creating from CSV...")
-            self._csv_to_sqlite()
-        self.conn = sqlite3.connect(str(self.db_file))
+        if db_file and csv_file:
+            raise ValueError("Pass either db_file or csv_file, not both.")
+        if csv_file:
+            self.db_file = None
+            self.conn = self._load_csv(csv_file)
+        else:
+            self.db_file = Path(db_file) if db_file else Path(__file__).parent / "worldcities.db"
+            if not self.db_file.exists():
+                raise FileNotFoundError(f"City database not found: {self.db_file}")
+            self.conn = sqlite3.connect(str(self.db_file))
         self.cur = self.conn.cursor()
+
+    @staticmethod
+    def _load_csv(csv_file: Union[str, Path]) -> sqlite3.Connection:
+        """Load a CSV file into an in-memory database."""
+        with open(csv_file, newline="", encoding="utf-8-sig") as f:
+            rows = [
+                (row["city"], row["country"], float(row["lat"]), float(row.get("lon") or row["lng"]))
+                for row in csv.DictReader(f)
+            ]
+        conn = sqlite3.connect(":memory:")
+        conn.execute("CREATE TABLE cities (city TEXT, country TEXT, lat REAL, lon REAL)")
+        conn.executemany("INSERT INTO cities VALUES (?, ?, ?, ?)", rows)
+        return conn
 
     def find_city(self, city_name: str) -> List[Dict[str, Any]]:
         """
