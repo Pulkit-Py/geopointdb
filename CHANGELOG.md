@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `get_coordinates` accepts an optional `country` to distinguish same-named cities.
+
 ## [1.3.0]
 
 ### Added

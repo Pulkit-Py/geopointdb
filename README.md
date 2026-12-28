@@ -29,15 +29,14 @@ with LatLonFinder() as finder:
 
 ### Cities that share a name
 
-`get_coordinates` returns the **first** match, which may not be the city you mean. For example, `"London"` returns London in Canada. Use `find_city` and filter by country:
+`get_coordinates` returns the **first** exact match. In the included database,
+`"London"` finds London in Canada first. Pass the full country name to narrow
+the search. The country match ignores case.
 
 ```python
 with LatLonFinder() as finder:
-    london = next(
-        c for c in finder.find_city("London")
-        if c["city"] == "London" and c["country"] == "United Kingdom"
-    )
-    print(london["lat"], london["lon"])
+    print(finder.get_coordinates("London", country="United Kingdom"))
+    # (51.50853, -0.12574)
 ```
 
 ### Use your own cities
@@ -52,7 +51,7 @@ finder = LatLonFinder(db_file="my_cities.db")     # a table called cities with t
 | Method | Returns |
 |---|---|
 | `find_city(name)` | List of dictionaries with `city`, `country`, `lat` and `lon`. Matches part of a name and ignores case. |
-| `get_coordinates(name)` | `(lat, lon)` for the first exact name match, or `None`. Ignores case. |
+| `get_coordinates(city_name, country=None)` | `(lat, lon)` for the first exact match by city and optional country, or `None`. Ignores case. |
 | `close()` | Closes the database. Not needed when you use `with`. |
 
 ## Development

@@ -61,16 +61,32 @@ class LatLonFinder:
             for row in rows
         ]
 
-    def get_coordinates(self, city_name: str) -> Optional[Tuple[float, float]]:
+    def get_coordinates(
+        self, city_name: str, country: Optional[str] = None
+    ) -> Optional[Tuple[float, float]]:
         """
-        Get coordinates for a specific city (exact match).
-        
+        Get coordinates for the first matching city.
+
         Args:
             city_name: Exact city name (case-insensitive)
-            
+            country: Exact country name (case-insensitive), or None for any country
+
         Returns:
             Tuple of (latitude, longitude) if found, None otherwise
         """
+        if country is not None:
+            # SQLite's built-in LOWER only handles ASCII. Compare country names
+            # in Python so custom data such as "Österreich" works too.
+            target = country.casefold()
+            rows = self.conn.execute(
+                "SELECT lat, lon, country FROM cities WHERE LOWER(city) = ?",
+                (city_name.lower(),),
+            )
+            for lat, lon, name in rows:
+                if name is not None and name.casefold() == target:
+                    return lat, lon
+            return None
+
         self.cur.execute(
             "SELECT lat, lon FROM cities WHERE LOWER(city) = ? LIMIT 1",
             (city_name.lower(),)
